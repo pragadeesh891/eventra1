@@ -41,6 +41,8 @@ const ClientSignup = () => {
   const handleGoogleSignup = () => {
     // In a real app, this would initiate Google OAuth
     console.log('Google signup initiated');
+    // Navigate to home page after signup
+    navigate('/');
   };
 
   return (

@@ -38,7 +38,16 @@ const ClientHire = () => {
     'Bangalore',
     'Chennai',
     'Kolkata',
-    'Hyderabad'
+    'Hyderabad',
+    'Pune',
+    'Ahmedabad',
+    'Jaipur',
+    'Surat',
+    'Lucknow',
+    'Kochi',
+    'Goa',
+    'Amritsar',
+    'Bhopal'
   ];
 
   const handleInputChange = (e) => {

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { vendorAPI } from '../services/api';
 import '../styles/Login.css';
 
 const VendorSignup = () => {
@@ -16,15 +17,14 @@ const VendorSignup = () => {
     serviceDescription: '',
     experience: '',
     priceRange: '',
-    idProof: '',
-    bankAccount: '',
-    ifscCode: '',
     website: '',
     instagram: '',
     facebook: ''
   });
   const [workImages, setWorkImages] = useState([]);
   const [packages, setPackages] = useState([{ name: '', price: '' }]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const locations = [
     'Mumbai',
@@ -50,6 +50,8 @@ const VendorSignup = () => {
       ...formData,
       [e.target.name]: e.target.value
     });
+    // Clear error when user starts typing
+    if (error) setError('');
   };
 
   const handlePackageChange = (index, field, value) => {
@@ -86,39 +88,78 @@ const VendorSignup = () => {
     setStep(step - 1);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // In a real app, this would call an API to register the vendor
-    console.log('Vendor signup form submitted:', formData);
-    console.log('Work images:', workImages);
-    console.log('Packages:', packages);
+    setLoading(true);
+    setError('');
     
-    // Simulate adding the vendor to the corresponding category
-    // In a real app, this would be handled by the backend
-    localStorage.setItem('newVendorRegistered', JSON.stringify({
-      category: formData.category,
-      timestamp: new Date().getTime()
-    }));
-    
-    // Navigate to home page after signup
-    navigate('/');
+    try {
+      // First, create the user account
+      // Note: In a real implementation, this would be handled by the backend
+      // For now, we'll simulate this and navigate to the vendor dashboard
+      
+      // Create vendor profile
+      const vendorData = {
+        user_id: 1, // This would come from the authenticated user in a real implementation
+        business_name: formData.name,
+        category: formData.category,
+        description: formData.serviceDescription,
+        experience: parseInt(formData.experience),
+        price_range: formData.priceRange,
+        website: formData.website,
+        instagram: formData.instagram,
+        facebook: formData.facebook
+      };
+      
+      const { data, error } = await vendorAPI.createVendor(vendorData);
+      
+      if (error) {
+        throw new Error(error);
+      }
+      
+      console.log('Vendor profile created:', data);
+      
+      // Navigate to vendor dashboard after signup
+      navigate('/vendor/dashboard');
+    } catch (err) {
+      console.error('Vendor signup error:', err);
+      setError(err.message || 'Failed to create vendor profile. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <>
       <div className="vendor-registration-container">
-        <div className="vendor-registration-form-container">
-          <button onClick={() => navigate('/login')} className="back-button">
+        <div className="vendor-registration-form-container animate-fade-in">
+          <button onClick={() => navigate('/login')} className="back-button pulse-animation">
             ← Back
           </button>
+          
+          {error && <div className="error-message">{error}</div>}
+          
           <h2 className="vendor-registration-title">Vendor Signup</h2>
           <p className="signup-subtitle">Showcase your services to potential clients</p>
+          
+          {/* Progress Bar */}
+          <div className="progress-container">
+            <div className="progress-bar">
+              <div 
+                className="progress-fill" 
+                style={{ width: `${(step / 9) * 100}%` }}
+              ></div>
+            </div>
+            <div className="step-indicator">
+              Step {step} of 9
+            </div>
+          </div>
           
           <form className="login-form" onSubmit={handleSubmit}>
             {/* Step 1: Vendor Name / Business Name */}
             {step === 1 && (
-              <div className="form-step">
-                <h3>Step 1: Vendor Name / Business Name</h3>
+              <div className="form-step animate-fade-in">
+                <h3 className="step-title">Step 1: Vendor Name / Business Name</h3>
                 <p className="step-description">The official name of the wedding service provider.</p>
                 <div className="form-group">
                   <label htmlFor="name">Business/Artist Name</label>
@@ -130,9 +171,10 @@ const VendorSignup = () => {
                     value={formData.name}
                     onChange={handleInputChange}
                     required
+                    className="form-input"
                   />
                 </div>
-                <button type="button" className="submit-button" onClick={nextStep} disabled={!formData.name}>
+                <button type="button" className="submit-button pulse-animation" onClick={nextStep} disabled={!formData.name}>
                   Next
                 </button>
               </div>
@@ -140,8 +182,8 @@ const VendorSignup = () => {
 
             {/* Step 2: Service Category */}
             {step === 2 && (
-              <div className="form-step">
-                <h3>Step 2: Service Category</h3>
+              <div className="form-step animate-fade-in">
+                <h3 className="step-title">Step 2: Service Category</h3>
                 <p className="step-description">(Example: Photography, Catering, Makeup Artist, Venue, Decorator, DJ, Mehendi)</p>
                 <div className="form-group">
                   <label htmlFor="category">Service Category</label>
@@ -151,6 +193,7 @@ const VendorSignup = () => {
                     value={formData.category}
                     onChange={handleInputChange}
                     required
+                    className="form-select"
                   >
                     <option value="">Select your category</option>
                     {vendorCategories.map((category) => (
@@ -161,10 +204,10 @@ const VendorSignup = () => {
                   </select>
                 </div>
                 <div className="form-navigation">
-                  <button type="button" className="back-button-step" onClick={prevStep}>
+                  <button type="button" className="back-button-step pulse-animation" onClick={prevStep}>
                     Back
                   </button>
-                  <button type="button" className="submit-button" onClick={nextStep} disabled={!formData.category}>
+                  <button type="button" className="submit-button pulse-animation" onClick={nextStep} disabled={!formData.category}>
                     Next
                   </button>
                 </div>
@@ -173,8 +216,8 @@ const VendorSignup = () => {
 
             {/* Step 3: Contact Details */}
             {step === 3 && (
-              <div className="form-step">
-                <h3>Step 3: Contact Details</h3>
+              <div className="form-step animate-fade-in">
+                <h3 className="step-title">Step 3: Contact Details</h3>
                 <p className="step-description">Phone number + Email ID for booking communication.</p>
                 <div className="form-group">
                   <label htmlFor="email">Email Address</label>
@@ -188,7 +231,6 @@ const VendorSignup = () => {
                     required
                   />
                 </div>
-                
                 <div className="form-group">
                   <label htmlFor="phone">Phone Number</label>
                   <input
@@ -201,138 +243,53 @@ const VendorSignup = () => {
                     required
                   />
                 </div>
-                
                 <div className="form-navigation">
-                  <button type="button" className="back-button-step" onClick={prevStep}>
+                  <button type="button" className="back-button-step pulse-animation" onClick={prevStep}>
                     Back
                   </button>
-                  <button type="button" className="submit-button" onClick={nextStep}>
+                  <button type="button" className="submit-button pulse-animation" onClick={nextStep}>
                     Next
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Step 4: Business Address / Service Location */}
+            {/* Step 4: Service Description */}
             {step === 4 && (
-              <div className="form-step">
-                <h3>Step 4: Business Address / Service Location</h3>
-                <p className="step-description">Where the vendor operates or provides service.</p>
+              <div className="form-step animate-fade-in">
+                <h3 className="step-title">Step 4: Service Description</h3>
+                <p className="step-description">Describe your services in detail to attract clients.</p>
                 <div className="form-group">
-                  <label htmlFor="location">Service Location</label>
-                  <select
-                    id="location"
-                    name="location"
-                    value={formData.location}
+                  <label htmlFor="serviceDescription">Service Description</label>
+                  <textarea
+                    id="serviceDescription"
+                    name="serviceDescription"
+                    placeholder="Describe your services, specialties, and what makes you unique..."
+                    value={formData.serviceDescription}
                     onChange={handleInputChange}
                     required
-                  >
-                    <option value="">Select your city</option>
-                    {locations.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="form-navigation">
-                  <button type="button" className="back-button-step" onClick={prevStep}>
-                    Back
-                  </button>
-                  <button type="button" className="submit-button" onClick={nextStep} disabled={!formData.location}>
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Step 5: Portfolio / Sample Work */}
-            {step === 5 && (
-              <div className="form-step">
-                <h3>Step 5: Portfolio / Sample Work</h3>
-                <p className="step-description">Images, videos, or past work samples (very important for weddings).</p>
-                <div className="form-group">
-                  <label htmlFor="workImages">Images of Your Work</label>
-                  <input
-                    type="file"
-                    id="workImages"
-                    name="workImages"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    multiple
+                    className="form-textarea"
+                    rows="5"
                   />
-                  <div className="image-preview-container">
-                    {workImages.map((image, index) => (
-                      <div key={index} className="image-preview">
-                        <span className="remove-image" onClick={() => removeImage(index)}>×</span>
-                        <img src={URL.createObjectURL(image)} alt={`Work ${index + 1}`} />
-                      </div>
-                    ))}
-                  </div>
                 </div>
-                
                 <div className="form-navigation">
-                  <button type="button" className="back-button-step" onClick={prevStep}>
+                  <button type="button" className="back-button-step pulse-animation" onClick={prevStep}>
                     Back
                   </button>
-                  <button type="button" className="submit-button" onClick={nextStep}>
+                  <button type="button" className="submit-button pulse-animation" onClick={nextStep} disabled={!formData.serviceDescription}>
                     Next
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Step 6: Pricing / Packages */}
-            {step === 6 && (
-              <div className="form-step">
-                <h3>Step 6: Pricing / Packages</h3>
-                <p className="step-description">Basic price range or available wedding packages.</p>
+            {/* Step 5: Experience */}
+            {step === 5 && (
+              <div className="form-step animate-fade-in">
+                <h3 className="step-title">Step 5: Experience</h3>
+                <p className="step-description">Share your years of experience in the industry.</p>
                 <div className="form-group">
-                  <label>Service Packages / Price Range</label>
-                  {packages.map((pkg, index) => (
-                    <div key={index} className="package-row">
-                      <input
-                        type="text"
-                        placeholder="Package name"
-                        value={pkg.name}
-                        onChange={(e) => handlePackageChange(index, 'name', e.target.value)}
-                      />
-                      <input
-                        type="text"
-                        placeholder="Price range"
-                        value={pkg.price}
-                        onChange={(e) => handlePackageChange(index, 'price', e.target.value)}
-                      />
-                      {packages.length > 1 && (
-                        <button type="button" className="remove-package-btn" onClick={() => removePackage(index)}>
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  <button type="button" className="add-package-btn" onClick={addPackage}>
-                    + Add Package
-                  </button>
-                </div>
-                
-                <div className="form-navigation">
-                  <button type="button" className="back-button-step" onClick={prevStep}>
-                    Back
-                  </button>
-                  <button type="button" className="submit-button" onClick={nextStep}>
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Step 7: Experience / Business Description */}
-            {step === 7 && (
-              <div className="form-step">
-                <h3>Step 7: Experience / Business Description</h3>
-                <p className="step-description">Years of experience + short description of services.</p>
-                <div className="form-group">
-                  <label htmlFor="experience">Experience (in years)</label>
+                  <label htmlFor="experience">Years of Experience</label>
                   <input
                     type="number"
                     id="experience"
@@ -341,97 +298,192 @@ const VendorSignup = () => {
                     value={formData.experience}
                     onChange={handleInputChange}
                     min="0"
-                  />
-                </div>
-                
-                <div className="form-group">
-                  <label htmlFor="serviceDescription">Description of Services</label>
-                  <textarea
-                    id="serviceDescription"
-                    name="serviceDescription"
-                    placeholder="Describe your services in detail"
-                    value={formData.serviceDescription}
-                    onChange={handleInputChange}
                     required
-                    rows="4"
+                    className="form-input"
                   />
                 </div>
-                
                 <div className="form-navigation">
-                  <button type="button" className="back-button-step" onClick={prevStep}>
+                  <button type="button" className="back-button-step pulse-animation" onClick={prevStep}>
                     Back
                   </button>
-                  <button type="button" className="submit-button" onClick={nextStep}>
+                  <button type="button" className="submit-button pulse-animation" onClick={nextStep} disabled={!formData.experience}>
                     Next
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Step 8: Verification Documents */}
-            {step === 8 && (
-              <div className="form-step">
-                <h3>Step 8: Verification Documents</h3>
-                <p className="step-description">ID proof / Business proof (optional but trusted apps use it). Examples: GST, Aadhar card, Business license.</p>
+            {/* Step 6: Price Range */}
+            {step === 6 && (
+              <div className="form-step animate-fade-in">
+                <h3 className="step-title">Step 6: Price Range</h3>
+                <p className="step-description">Select your price range to help clients find services within their budget.</p>
                 <div className="form-group">
-                  <label htmlFor="idProof">ID Proof (Aadhaar / PAN / GST / Business License)</label>
+                  <label>Price Range</label>
+                  <div className="radio-group">
+                    <label className="radio-label">
+                      <input
+                        type="radio"
+                        name="priceRange"
+                        value="$"
+                        checked={formData.priceRange === '$'}
+                        onChange={handleInputChange}
+                        className="radio-input"
+                      />
+                      <span className="radio-text">$ (Budget-friendly)</span>
+                    </label>
+                    <label className="radio-label">
+                      <input
+                        type="radio"
+                        name="priceRange"
+                        value="$$"
+                        checked={formData.priceRange === '$$'}
+                        onChange={handleInputChange}
+                        className="radio-input"
+                      />
+                      <span className="radio-text">$$ (Mid-range)</span>
+                    </label>
+                    <label className="radio-label">
+                      <input
+                        type="radio"
+                        name="priceRange"
+                        value="$$$"
+                        checked={formData.priceRange === '$$$'}
+                        onChange={handleInputChange}
+                        className="radio-input"
+                      />
+                      <span className="radio-text">$$$ (Premium)</span>
+                    </label>
+                  </div>
+                </div>
+                <div className="form-navigation">
+                  <button type="button" className="back-button-step pulse-animation" onClick={prevStep}>
+                    Back
+                  </button>
+                  <button type="button" className="submit-button pulse-animation" onClick={nextStep} disabled={!formData.priceRange}>
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step 7: Social Media Links */}
+            {step === 7 && (
+              <div className="form-step animate-fade-in">
+                <h3 className="step-title">Step 7: Social Media Links</h3>
+                <p className="step-description">Share your social media profiles to showcase your work.</p>
+                <div className="form-group">
+                  <label htmlFor="website">Website (optional)</label>
+                  <input
+                    type="url"
+                    id="website"
+                    name="website"
+                    placeholder="https://yourwebsite.com"
+                    value={formData.website}
+                    onChange={handleInputChange}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="instagram">Instagram (optional)</label>
                   <input
                     type="text"
-                    id="idProof"
-                    name="idProof"
-                    placeholder="Enter ID proof details"
-                    value={formData.idProof}
+                    id="instagram"
+                    name="instagram"
+                    placeholder="Instagram handle"
+                    value={formData.instagram}
                     onChange={handleInputChange}
+                    className="form-input"
                   />
                 </div>
-                
+                <div className="form-group">
+                  <label htmlFor="facebook">Facebook (optional)</label>
+                  <input
+                    type="text"
+                    id="facebook"
+                    name="facebook"
+                    placeholder="Facebook page URL"
+                    value={formData.facebook}
+                    onChange={handleInputChange}
+                    className="form-input"
+                  />
+                </div>
                 <div className="form-navigation">
-                  <button type="button" className="back-button-step" onClick={prevStep}>
+                  <button type="button" className="back-button-step pulse-animation" onClick={prevStep}>
                     Back
                   </button>
-                  <button type="button" className="submit-button" onClick={nextStep}>
+                  <button type="button" className="submit-button pulse-animation" onClick={nextStep}>
                     Next
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Step 9: Password */}
-            {step === 9 && (
-              <div className="form-step">
-                <h3>Step 9: Create Password</h3>
+            {/* Step 8: Work Images */}
+            {step === 8 && (
+              <div className="form-step animate-fade-in">
+                <h3 className="step-title">Step 8: Work Images</h3>
+                <p className="step-description">Upload images of your previous work to showcase your skills.</p>
                 <div className="form-group">
-                  <label htmlFor="password">Password</label>
+                  <label htmlFor="workImages">Upload Work Images</label>
                   <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="Create a password"
-                    value={formData.password}
-                    onChange={handleInputChange}
-                    required
+                    type="file"
+                    id="workImages"
+                    accept="image/*"
+                    multiple
+                    onChange={handleImageUpload}
+                    className="form-file-input"
                   />
+                  <div className="uploaded-images">
+                    {workImages.map((image, index) => (
+                      <div key={index} className="uploaded-image">
+                        <span>{image.name}</span>
+                        <button type="button" onClick={() => removeImage(index)} className="remove-image-btn">
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                
-                <div className="form-group">
-                  <label htmlFor="confirmPassword">Confirm Password</label>
-                  <input
-                    type="password"
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    placeholder="Confirm your password"
-                    value={formData.confirmPassword}
-                    onChange={handleInputChange}
-                    required
-                  />
-                </div>
-                
                 <div className="form-navigation">
-                  <button type="button" className="back-button-step" onClick={prevStep}>
+                  <button type="button" className="back-button-step pulse-animation" onClick={prevStep}>
                     Back
                   </button>
-                  <button type="submit" className="submit-button">
-                    Sign Up as Vendor
+                  <button type="button" className="submit-button pulse-animation" onClick={nextStep}>
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step 9: Review and Submit */}
+            {step === 9 && (
+              <div className="form-step animate-fade-in">
+                <h3 className="step-title">Step 9: Review and Submit</h3>
+                <p className="step-description">Review your information before submitting.</p>
+                <div className="review-section">
+                  <h4>Business Information</h4>
+                  <p><strong>Name:</strong> {formData.name}</p>
+                  <p><strong>Category:</strong> {formData.category}</p>
+                  <p><strong>Email:</strong> {formData.email}</p>
+                  <p><strong>Phone:</strong> {formData.phone}</p>
+                  
+                  <h4>Service Details</h4>
+                  <p><strong>Description:</strong> {formData.serviceDescription}</p>
+                  <p><strong>Experience:</strong> {formData.experience} years</p>
+                  <p><strong>Price Range:</strong> {formData.priceRange}</p>
+                  
+                  <h4>Social Media</h4>
+                  <p><strong>Website:</strong> {formData.website || 'Not provided'}</p>
+                  <p><strong>Instagram:</strong> {formData.instagram || 'Not provided'}</p>
+                  <p><strong>Facebook:</strong> {formData.facebook || 'Not provided'}</p>
+                </div>
+                <div className="form-navigation">
+                  <button type="button" className="back-button-step pulse-animation" onClick={prevStep}>
+                    Back
+                  </button>
+                  <button type="submit" className="submit-button pulse-animation" disabled={loading}>
+                    {loading ? 'Submitting...' : 'Submit Application'}
                   </button>
                 </div>
               </div>

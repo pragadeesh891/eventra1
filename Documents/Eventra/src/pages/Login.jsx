@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { authAPI } from '../services/api';
 import '../styles/Login.css';
 
 const Login = () => {
@@ -16,29 +17,87 @@ const Login = () => {
     email: '',
     password: '',
     confirmPassword: '',
-    name: ''
+    name: '',
+    phone: '',
+    location: ''
   });
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleInputChange = (e) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
     });
+    // Clear error when user starts typing
+    if (error) setError('');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // In a real app, this would call an API
-    console.log('Form submitted:', formData);
+    setLoading(true);
+    setError('');
     
-    // For demo purposes, we'll check if this is a vendor login
-    // In a real app, this would be determined by the API response
-    const isVendor = formData.email.includes('vendor') || formData.email.includes('photographer') || formData.email.includes('dj');
-
-    if (isVendor) {
-      navigate('/vendor-profile');
-    } else {
-      navigate('/');
+    try {
+      if (isLogin) {
+        // Login with email and password
+        const { data, error } = await authAPI.login({
+          email: formData.email,
+          password: formData.password
+        });
+        
+        if (error) {
+          throw new Error(error);
+        }
+        
+        // Save token to localStorage
+        localStorage.setItem('token', data.token);
+        
+        // Navigate based on user role
+        const isVendor = data.user.role === 'vendor';
+        
+        if (isVendor) {
+          navigate('/vendor/dashboard');
+        } else {
+          navigate('/');
+        }
+      } else {
+        // Handle signup
+        if (formData.password !== formData.confirmPassword) {
+          throw new Error('Passwords do not match');
+        }
+        
+        const { data, error } = await authAPI.register({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password,
+          role: signupType,
+          phone: formData.phone,
+          location: formData.location
+        });
+        
+        if (error) {
+          throw new Error(error);
+        }
+        
+        // Save token to localStorage
+        localStorage.setItem('token', data.token);
+        
+        // Navigate based on user role
+        const isVendor = data.user.role === 'vendor';
+        
+        if (isVendor) {
+          navigate('/vendor/dashboard');
+        } else {
+          navigate('/');
+        }
+      }
+    } catch (err) {
+      console.error('Authentication error:', err);
+      setError(err.message || 'Authentication failed. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -50,20 +109,16 @@ const Login = () => {
       email: '',
       password: '',
       confirmPassword: '',
-      name: ''
+      name: '',
+      phone: '',
+      location: ''
     });
+    setError('');
   };
 
   const handleSignupTypeSelect = (type) => {
     setSignupType(type);
     setIsSignupTypeSelected(true);
-    
-    // Navigate to the appropriate signup page
-    if (type === 'client') {
-      navigate('/client-signup');
-    } else if (type === 'vendor') {
-      navigate('/vendor-signup');
-    }
   };
 
   const handleBackToTypeSelection = () => {
@@ -81,6 +136,9 @@ const Login = () => {
               ← Back
             </button>
           )}
+          
+          {error && <div className="error-message">{error}</div>}
+          
           {isLogin ? (
             <>
               <h2>Login to Eventra</h2>
@@ -111,8 +169,8 @@ const Login = () => {
                   />
                 </div>
                 
-                <button type="submit" className="submit-button">
-                  Login
+                <button type="submit" className="submit-button" disabled={loading}>
+                  {loading ? 'Logging in...' : 'Login'}
                 </button>
               </form>
               
@@ -155,7 +213,100 @@ const Login = () => {
                     </p>
                   </div>
                 </>
-              ) : null}
+              ) : (
+                <>
+                  <h2>Sign Up as {signupType === 'client' ? 'Client' : 'Vendor'}</h2>
+                  <form className="login-form" onSubmit={handleSubmit}>
+                    <div className="form-group">
+                      <label htmlFor="name">Full Name</label>
+                      <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        placeholder="Enter your full name"
+                        value={formData.name}
+                        onChange={handleInputChange}
+                        required
+                      />
+                    </div>
+                    
+                    <div className="form-group">
+                      <label htmlFor="email">Email Address</label>
+                      <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        value={formData.email}
+                        onChange={handleInputChange}
+                        required
+                      />
+                    </div>
+                    
+                    <div className="form-group">
+                      <label htmlFor="phone">Phone Number</label>
+                      <input
+                        type="tel"
+                        id="phone"
+                        name="phone"
+                        placeholder="Enter your phone number"
+                        value={formData.phone}
+                        onChange={handleInputChange}
+                        required
+                      />
+                    </div>
+                    
+                    <div className="form-group">
+                      <label htmlFor="location">Location</label>
+                      <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        placeholder="Enter your city"
+                        value={formData.location}
+                        onChange={handleInputChange}
+                        required
+                      />
+                    </div>
+                    
+                    <div className="form-group">
+                      <label htmlFor="password">Password</label>
+                      <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a password"
+                        value={formData.password}
+                        onChange={handleInputChange}
+                        required
+                      />
+                    </div>
+                    
+                    <div className="form-group">
+                      <label htmlFor="confirmPassword">Confirm Password</label>
+                      <input
+                        type="password"
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        placeholder="Confirm your password"
+                        value={formData.confirmPassword}
+                        onChange={handleInputChange}
+                        required
+                      />
+                    </div>
+                    
+                    <button type="submit" className="submit-button" disabled={loading}>
+                      {loading ? 'Signing up...' : `Sign Up as ${signupType === 'client' ? 'Client' : 'Vendor'}`}
+                    </button>
+                  </form>
+                  
+                  <div className="form-toggle">
+                    <button onClick={handleBackToTypeSelection} className="toggle-button">
+                      ← Back to selection
+                    </button>
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>

@@ -15,7 +15,7 @@ const SearchResults = () => {
 
   useEffect(() => {
     // Get search data from location state
-    const { vendor, city, budget } = location.state || {};
+    const { vendor, location: city, budget } = location.state || {};
     
     // In a real app, this would call an API
     // For now, we'll show mock results based on the search
@@ -55,18 +55,18 @@ const SearchResults = () => {
       
       // Get the vendor count from the category name
       const vendorCounts = {
-        'DJ': 25,
-        'Makeup Artist': 32,
-        'Dancer': 18,
-        'Decor': 42,
-        'Photographer': 38,
-        'Food & Catering': 29,
-        'Invitation': 15,
-        'Nail Art': 12,
-        'Mehandi': 20,
-        'Dress': 27,
-        'Jewelry': 14,
-        'Return Gifts': 9
+        'DJ': 125,
+        'Makeup Artist': 132,
+        'Dancer': 118,
+        'Decor': 142,
+        'Photographer': 138,
+        'Food & Catering': 129,
+        'Invitation': 115,
+        'Nail Art': 112,
+        'Mehandi': 120,
+        'Dress': 127,
+        'Jewelry': 114,
+        'Return Gifts': 109
       };
       
       const selectedVendorNames = vendorNames[vendor] || vendorNames['DJ'];
@@ -186,27 +186,43 @@ const SearchResults = () => {
       <Navbar />
       <div className="search-results-container">
         <div className="search-results-header">
-          <h1>Search Results</h1>
-          <button className="back-button" onClick={handleBackToSearch}>
+          <h1 className="results-title animate-fade-in">Search Results</h1>
+          <button className="back-button pulse-animation" onClick={handleBackToSearch}>
             Back to Search
           </button>
         </div>
         
+        <div className="results-summary animate-fade-in-delay">
+          <p>Showing {searchResults.length} results</p>
+        </div>
+        
         <div className="search-results-grid">
-          {searchResults.map(result => (
-            <div key={result.id} className="search-result-card">
+          {searchResults.map((result, index) => (
+            <div 
+              key={result.id} 
+              className="search-result-card card-hover-animation"
+              style={{ animationDelay: `${index * 0.1}s` }}
+            >
               <div className="search-result-image">
                 <img src={result.image} alt={result.name} />
               </div>
               <div className="search-result-details">
-                <h2>{result.name}</h2>
-                <p><strong>Vendor Type:</strong> {result.vendor}</p>
-                <p><strong>Location:</strong> {result.city}</p>
-                <p><strong>Rating:</strong> {result.rating} ★</p>
-                <p><strong>Price Range:</strong> {result.price}</p>
+                <h2 className="vendor-name">{result.name}</h2>
+                <div className="vendor-meta">
+                  <p className="vendor-type"><strong>Type:</strong> {result.vendor}</p>
+                  <p className="vendor-location"><strong>Location:</strong> {result.city}</p>
+                  <p className="vendor-rating"><strong>Rating:</strong> 
+                    <span className="rating-stars">
+                      {'★'.repeat(Math.floor(result.rating))}
+                      {'☆'.repeat(5 - Math.floor(result.rating))}
+                    </span>
+                    {result.rating}
+                  </p>
+                  <p className="vendor-price"><strong>Price Range:</strong> {result.price}</p>
+                </div>
                 <div className="search-result-actions">
-                  <button className="book-now-button">Book Now</button>
-                  <button className="enquire-button" onClick={() => handleEnquire(result)}>Enquire</button>
+                  <button className="book-now-button pulse-animation">Book Now</button>
+                  <button className="enquire-button pulse-animation" onClick={() => handleEnquire(result)}>Enquire</button>
                 </div>
               </div>
             </div>
@@ -217,7 +233,7 @@ const SearchResults = () => {
       {/* Enquiry Modal */}
       {showEnquiryModal && (
         <div className="enquiry-modal">
-          <div className="enquiry-modal-content">
+          <div className="enquiry-modal-content animate-modal">
             <span className="enquiry-close" onClick={closeEnquiryModal}>&times;</span>
             <h2>Enquire with {selectedVendor?.name}</h2>
             <p>Please provide your phone number and we'll connect you with the vendor.</p>
@@ -231,9 +247,10 @@ const SearchResults = () => {
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="Enter your phone number"
                   required
+                  className="form-input"
                 />
               </div>
-              <button type="submit" className="submit-enquiry-button">Submit Enquiry</button>
+              <button type="submit" className="submit-enquiry-button pulse-animation">Submit Enquiry</button>
             </form>
           </div>
         </div>
@@ -242,7 +259,7 @@ const SearchResults = () => {
       {/* Contact Message Popup */}
       {showContactMessage && (
         <div className="contact-message-popup">
-          <div className="contact-message-content">
+          <div className="contact-message-content animate-fade-in">
             <p>{selectedVendor?.name} will contact you soon! Please wait...</p>
           </div>
         </div>
